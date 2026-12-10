@@ -19,6 +19,4 @@ public interface NodeMapper {
 
     NodeEntity toEntity(NodeDto dto);
 
-    NodeEntity treeNodeDtoToEntity(NodeDto dto);
-
 }

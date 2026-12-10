@@ -1,5 +1,6 @@
 package com.sophium.treeier.repository;
 
+import com.sophium.treeier.config.TreeLimitsProperties;
 import com.sophium.treeier.dto.NodeDto;
 import com.sophium.treeier.entity.ClosureEntity;
 import com.sophium.treeier.entity.NodeEntity;
@@ -21,11 +22,10 @@ import static com.sophium.treeier.util.Constants.NODE_NOT_FOUND;
 @RequiredArgsConstructor
 public class NodeRepository {
 
-    private static final int MAX_DEPTH = 5;
-
     private final NodeJpaRepository nodeJpaRepository;
     private final ClosureRepository closureJpaRepository;
     private final NodeMapper nodeMapper;
+    private final TreeLimitsProperties limits;
 
     public NodeDto findById(long id) {
         NodeEntity node = nodeJpaRepository.findById(id).orElse(null);
@@ -40,7 +40,7 @@ public class NodeRepository {
     }
 
     public NodeDto createNode(NodeDto node) {
-        NodeEntity entity = nodeMapper.treeNodeDtoToEntity(node);
+        NodeEntity entity = nodeMapper.toEntity(node);
         NodeEntity saved = nodeJpaRepository.save(entity);
         return findById(saved.getId());
     }
@@ -95,7 +95,7 @@ public class NodeRepository {
 
     public boolean canAddChild(Long parentId) {
         Integer currentDepth = closureJpaRepository.findMaxDepth(parentId);
-        return currentDepth == null || currentDepth < MAX_DEPTH - 1;
+        return currentDepth == null || currentDepth < limits.getMaxDepth();
     }
 
     public Integer findMaxDepthInTree(Long rootId) {

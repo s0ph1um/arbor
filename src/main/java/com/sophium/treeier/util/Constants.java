@@ -7,8 +7,8 @@ import lombok.NoArgsConstructor;
 public final class Constants {
     public static final String TREE_NOT_FOUND = "Tree with id '%s' not found";
     public static final String NODE_NOT_FOUND = "The specified node %s does not exist";
-    public static final String MAXIMUM_DEPTH_LIMIT_REACHED = "Maximum depth limit (5) reached";
-    public static final String MAXIMUM_NODES_LIMIT_REACHED = "Maximum nodes limit (10000) reached";
+    public static final String MAXIMUM_DEPTH_LIMIT_REACHED = "Maximum depth limit (%d) reached";
+    public static final String MAXIMUM_NODES_LIMIT_REACHED = "Maximum nodes limit (%d) reached";
     public static final String FAILED_TO_FIND_REQUESTED_ELEMENT = "Failed to find the requested element";
     public static final String CANNOT_MOVE_NODE_TO_A_DESCENDANT_OF_ITSELF = "Cannot move node to a descendant of itself";
     public static final String MOVE_NODE_TO_ITSELF = "You may not move a node to itself";

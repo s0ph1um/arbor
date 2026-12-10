@@ -1,6 +1,8 @@
 package com.sophium.treeier.service;
 
+import com.sophium.treeier.config.TreeLimitsProperties;
 import com.sophium.treeier.dto.ImportTreeDto;
+import com.sophium.treeier.dto.TreeLimitsDto;
 import com.sophium.treeier.dto.NodeDto;
 import com.sophium.treeier.dto.TreeDto;
 import com.sophium.treeier.dto.TreeStatisticsDto;
@@ -55,9 +57,6 @@ import static java.util.Objects.nonNull;
 @Transactional
 public class TreeService {
 
-    private static final int MAX_NODES = 10000;
-    private static final int MAX_DEPTH = 5;
-
     private final AtomicLong nodeIdCounter = new AtomicLong(System.currentTimeMillis());
 
     private final TreeJpaRepository treeRepository;
@@ -67,6 +66,7 @@ public class TreeService {
     private final UserService userService;
     private final TreeMapper treeMapper;
     private final TreeNodeMapper treeNodeMapper;
+    private final TreeLimitsProperties limits;
 
     public TreeDto createTree(CreateTreeDto dto) {
 
@@ -76,7 +76,11 @@ public class TreeService {
         rootNode.setTitle(dto.getTitle());
         rootNode.setDescription(dto.getDescription());
 
-        NodeDto createdRootNode = nodeService.createNode(rootNode.getId(), rootNode);
+        rootNode.setNodeType(NodeType.DEFAULT);
+        rootNode.setDepth(0);
+
+        NodeDto createdRootNode = nodeRepository.createNode(rootNode);
+        nodeRepository.createChildrenTableEntry(createdRootNode);
 
         Tree tree = Tree.builder()
             .title(dto.getTitle())
@@ -99,7 +103,7 @@ public class TreeService {
         Tree originalTree = treeRepository.findById(treeId)
             .orElseThrow(() -> new NotFoundException(String.format(TREE_NOT_FOUND, treeId)));
 
-        Map<Long, Long> idMapping = copyNodeStructure(treeId, originalTree.getRootNodeId());
+        Map<Long, Long> idMapping = copyNodeStructure(originalTree.getRootNodeId());
 
         Tree forkedTree = Tree.builder()
             .title(newTitle != null ? newTitle : originalTree.getTitle() + " (Fork)")
@@ -195,6 +199,23 @@ public class TreeService {
     }
 
     @Transactional(readOnly = true)
+    public TreeDto exportTree(Long treeId) {
+        TreeDto tree = getTreeWithNodes(treeId);
+        clearComments(tree.getNodes());
+        return tree;
+    }
+
+    private void clearComments(List<NodeDto> nodes) {
+        if (nodes == null) {
+            return;
+        }
+        for (NodeDto node : nodes) {
+            node.setComments(null);
+            clearComments(node.getChildren());
+        }
+    }
+
+    @Transactional(readOnly = true)
     public TreeDto getTreeWithNodes(Long treeId) {
         Tree tree = treeRepository.findById(treeId)
             .orElseThrow(() -> new NotFoundException(String.format(TREE_NOT_FOUND, treeId)));
@@ -246,6 +267,11 @@ public class TreeService {
     }
 
     @Transactional(readOnly = true)
+    public TreeLimitsDto getLimits() {
+        return new TreeLimitsDto(limits.getMaxNodes(), limits.getMaxDepth());
+    }
+
+    @Transactional(readOnly = true)
     public TreeStatisticsDto getTreeStatistics(Long treeId) {
         Tree tree = treeRepository.findById(treeId)
             .orElseThrow(() -> new NotFoundException(String.format(TREE_NOT_FOUND, treeId)));
@@ -276,16 +302,16 @@ public class TreeService {
             throw new AccessDeniedException("User cannot edit this tree");
         }
 
-        if (tree.getNodeCount() >= MAX_NODES) {
-            throw new NodeLimitException(MAXIMUM_NODES_LIMIT_REACHED);
+        if (tree.getNodeCount() >= limits.getMaxNodes()) {
+            throw new NodeLimitException(String.format(MAXIMUM_NODES_LIMIT_REACHED, limits.getMaxNodes()));
         }
 
         if (nonNull(createNodeDto.getParentId())) {
             NodeDto parentNode = nodeService.findById(createNodeDto.getParentId());
             if (isNull(parentNode)) {
                 throw new NotFoundException(String.format(NODE_NOT_FOUND, createNodeDto.getParentId()));
-            } else if (parentNode.getDepth() >= MAX_DEPTH - 1) {
-                throw new DepthLimitException(MAXIMUM_DEPTH_LIMIT_REACHED);
+            } else if (parentNode.getDepth() >= limits.getMaxDepth()) {
+                throw new DepthLimitException(String.format(MAXIMUM_DEPTH_LIMIT_REACHED, limits.getMaxDepth()));
             }
         }
 
@@ -310,24 +336,6 @@ public class TreeService {
         return newNode;
     }
 
-    public void moveNodeWithinTree(Long treeId, Long nodeId, Long newParentId) {
-        User currentUser = userService.getUserByEmail(getAuthenticatedUserEmail());
-        Tree tree = treeRepository.findById(treeId)
-            .orElseThrow(() -> new NotFoundException(String.format(TREE_NOT_FOUND, treeId)));
-
-        if (!tree.canEdit(currentUser)) {
-            throw new AccessDeniedException("User cannot edit this tree");
-        }
-
-        NodeDto node = nodeService.findById(nodeId);
-        if (node == null || !node.getRootId().equals(tree.getRootNodeId())) {
-            throw new InvalidNodeException(String.format(NODE_DOES_NOT_EXIST_IN_THIS_TREE, nodeId));
-        }
-
-        nodeService.moveNode(nodeId, newParentId, treeId);
-        updateTreeStatistics(tree);
-    }
-
     private void updateTreeStatistics(Tree tree) {
         Integer nodeCount = nodeRepository.countDescendants(tree.getRootNodeId()).intValue() + 1;
         Integer maxDepth = nodeRepository.findMaxDepthInTree(tree.getRootNodeId());
@@ -337,7 +345,7 @@ public class TreeService {
         treeRepository.save(tree);
     }
 
-    private Map<Long, Long> copyNodeStructure(Long treeId, Long rootNodeId) {
+    private Map<Long, Long> copyNodeStructure(Long rootNodeId) {
         Map<Long, Long> oldToNewIdMapping = new HashMap<>();
 
         NodeDto rootNode = nodeService.findById(rootNodeId);
@@ -347,9 +355,14 @@ public class TreeService {
         newRoot.setId(generateNodeId());
         newRoot.setRootId(newRoot.getId());
         newRoot.setTitle(rootNode.getTitle());
+        newRoot.setDescription(rootNode.getDescription());
+        newRoot.setNodeType(rootNode.getNodeType() != null ? rootNode.getNodeType() : NodeType.DEFAULT);
+        newRoot.setFlagValue(rootNode.getFlagValue());
+        newRoot.setLinkValue(rootNode.getLinkValue());
         newRoot.setDepth(0);
 
-        NodeDto createdRoot = nodeService.createNode(treeId, newRoot);
+        NodeDto createdRoot = nodeRepository.createNode(newRoot);
+        nodeRepository.createChildrenTableEntry(createdRoot);
         oldToNewIdMapping.put(rootNodeId, createdRoot.getId());
 
         allDescendants.sort(Comparator.comparing(NodeDto::getDepth));
@@ -361,11 +374,13 @@ public class TreeService {
             Long newParentId = oldToNewIdMapping.get(descendant.getParentId());
             newNode.setParentId(newParentId);
             newNode.setRootId(createdRoot.getId());
-            newNode.setDescription(rootNode.getDescription());
 
             copyNodeDetails(descendant.getId(), newNode);
 
-            NodeDto createdNode = nodeService.createNode(treeId, newNode);
+            NodeDto createdNode = nodeRepository.createNode(newNode);
+            nodeRepository.createChildrenTableEntry(createdNode);
+            nodeRepository.addNodeToParent(createdNode.getId(), newParentId);
+
             oldToNewIdMapping.put(descendant.getId(), createdNode.getId());
         }
 
@@ -454,8 +469,8 @@ public class TreeService {
                     .toList();
 
                 for (NodeDto nodeItem : nonRootNodes) {
-                    if (totalNodes >= MAX_NODES) {
-                        throw new NodeLimitException(MAXIMUM_NODES_LIMIT_REACHED);
+                    if (totalNodes >= limits.getMaxNodes()) {
+                        throw new NodeLimitException(String.format(MAXIMUM_NODES_LIMIT_REACHED, limits.getMaxNodes()));
                     }
 
                     Long newChildId = generateNodeId();
@@ -464,8 +479,8 @@ public class TreeService {
                         : rootId;
 
                     int nodeDepth = nodeItem.getDepth() != null ? nodeItem.getDepth() : 1;
-                    if (nodeDepth >= MAX_DEPTH) {
-                        throw new DepthLimitException(MAXIMUM_DEPTH_LIMIT_REACHED);
+                    if (nodeDepth > limits.getMaxDepth()) {
+                        throw new DepthLimitException(String.format(MAXIMUM_DEPTH_LIMIT_REACHED, limits.getMaxDepth()));
                     }
 
                     NodeDto childNode = new NodeDto();
@@ -492,8 +507,8 @@ public class TreeService {
                 }
             }
 
-            if (totalNodes > MAX_NODES) {
-                throw new NodeLimitException(MAXIMUM_NODES_LIMIT_REACHED);
+            if (totalNodes > limits.getMaxNodes()) {
+                throw new NodeLimitException(String.format(MAXIMUM_NODES_LIMIT_REACHED, limits.getMaxNodes()));
             }
 
             tree.setNodeCount(totalNodes);
@@ -507,8 +522,8 @@ public class TreeService {
     private record ImportStats(int count, int maxDepth) {}
 
     private ImportStats importChildrenRecursively(List<NodeDto> children, Long parentId, Long rootId, int currentDepth) {
-        if (currentDepth >= MAX_DEPTH) {
-            throw new DepthLimitException(MAXIMUM_DEPTH_LIMIT_REACHED);
+        if (currentDepth > limits.getMaxDepth()) {
+            throw new DepthLimitException(String.format(MAXIMUM_DEPTH_LIMIT_REACHED, limits.getMaxDepth()));
         }
 
         int count = 0;

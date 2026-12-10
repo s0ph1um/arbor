@@ -39,6 +39,9 @@ reflectoring:
   trace: true
 
 treeier:
+  limits:
+    max-nodes: 10000
+    max-depth: 5
   security:
     csrf:
       domain: localhost

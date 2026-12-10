@@ -8,6 +8,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -22,6 +23,7 @@ import java.time.LocalDateTime;
 @Builder
 @Data
 @Entity
+@Table(name = "comment")
 public class Comment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -43,6 +45,6 @@ public class Comment {
     @Column(name = "changelog_entry_id")
     private Long changelogEntryId;
 
-    @Column
-    LocalDateTime createdAt;
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
 }

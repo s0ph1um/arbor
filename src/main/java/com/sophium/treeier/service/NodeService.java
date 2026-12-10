@@ -1,5 +1,6 @@
 package com.sophium.treeier.service;
 
+import com.sophium.treeier.config.TreeLimitsProperties;
 import com.sophium.treeier.dto.NodeDto;
 import com.sophium.treeier.dto.OperationType;
 import com.sophium.treeier.dto.TreeUpdateNotification;
@@ -27,6 +28,7 @@ import java.util.Objects;
 
 import static com.sophium.treeier.util.AuthUtil.getAuthenticatedUserEmail;
 import static com.sophium.treeier.util.Constants.CANNOT_MOVE_NODE_TO_A_DESCENDANT_OF_ITSELF;
+import static com.sophium.treeier.util.Constants.MAXIMUM_DEPTH_LIMIT_REACHED;
 import static com.sophium.treeier.util.Constants.MAXIMUM_NODES_LIMIT_REACHED;
 import static com.sophium.treeier.util.Constants.MOVE_NODE_TO_ITSELF;
 import static com.sophium.treeier.util.Constants.NODE_ID_ALREADY_EXISTS;
@@ -42,6 +44,7 @@ public class NodeService {
     private final NodeRepository nodeRepository;
     private final TreeJpaRepository treeRepository;
     private final NodeMapper nodeMapper;
+    private final TreeLimitsProperties limits;
     private final UserService userService;
     private final TreeNotificationService treeNotificationService;
 
@@ -56,7 +59,7 @@ public class NodeService {
     @Transactional
     public NodeDto createNode(Long treeId, NodeDto node) {
         if (Objects.nonNull(node.getParentId()) && !nodeRepository.canAddChild(node.getParentId())) {
-            throw new DepthLimitException(MAXIMUM_NODES_LIMIT_REACHED);
+            throw new DepthLimitException(String.format(MAXIMUM_DEPTH_LIMIT_REACHED, limits.getMaxDepth()));
         }
 
         User currentUser = userService.getUserByEmail(getAuthenticatedUserEmail());
@@ -145,6 +148,14 @@ public class NodeService {
         nodeRepository.updateNode(node);
         nodeRepository.addNodeToParent(nodeId, newParentId);
 
+        Tree tree = treeRepository.findById(treeId)
+            .orElseThrow(() -> new NotFoundException(String.format(TREE_NOT_FOUND, treeId)));
+        Integer nodeCount = nodeRepository.countDescendants(tree.getRootNodeId()).intValue() + 1;
+        Integer maxDepth = nodeRepository.findMaxDepthInTree(tree.getRootNodeId());
+        tree.setNodeCount(nodeCount);
+        tree.setMaxDepth(maxDepth != null ? maxDepth : 0);
+        treeRepository.save(tree);
+
         treeNotificationService.notify(TreeUpdateNotification.builder()
             .treeId(treeId)
             .nodeId(nodeId)
@@ -165,6 +176,14 @@ public class NodeService {
         log.info("Deleting node {} and its descendants", nodeId);
         List<Long> deletedNodes = nodeRepository.deleteNodeAndDescendants(nodeId);
         log.info("Deleted nodes: {}", deletedNodes);
+
+        Tree tree = treeRepository.findById(treeId)
+            .orElseThrow(() -> new NotFoundException(String.format(TREE_NOT_FOUND, treeId)));
+        Integer nodeCount = nodeRepository.countDescendants(tree.getRootNodeId()).intValue() + 1;
+        Integer maxDepth = nodeRepository.findMaxDepthInTree(tree.getRootNodeId());
+        tree.setNodeCount(nodeCount);
+        tree.setMaxDepth(maxDepth != null ? maxDepth : 0);
+        treeRepository.save(tree);
 
         treeNotificationService.notify(TreeUpdateNotification.builder()
             .treeId(treeId)

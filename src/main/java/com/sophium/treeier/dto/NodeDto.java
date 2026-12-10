@@ -1,7 +1,6 @@
 package com.sophium.treeier.dto;
 
 import com.sophium.treeier.entity.NodeType;
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -31,7 +30,7 @@ public class NodeDto {
     @Size(max = 255, message = "Node title is longer than 255 characters.")
     private String title;
 
-    @Size(max = 255, message = "Node description is longer than 1000 characters.")
+    @Size(max = 1000, message = "Node description is longer than 1000 characters.")
     private String description;
 
     private NodeType nodeType = NodeType.DEFAULT;
@@ -41,7 +40,6 @@ public class NodeDto {
     private String linkValue;
 
     @Min(0)
-    @Max(5)
     private Integer depth;
 
     @EqualsAndHashCode.Exclude

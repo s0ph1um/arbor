@@ -6,6 +6,7 @@ import com.sophium.treeier.dto.ImportTreeDto;
 import com.sophium.treeier.dto.NodeDto;
 import com.sophium.treeier.dto.ShareTreeDto;
 import com.sophium.treeier.dto.TreeDto;
+import com.sophium.treeier.dto.TreeLimitsDto;
 import com.sophium.treeier.dto.TreeStatisticsDto;
 import com.sophium.treeier.dto.UpdateTreeDto;
 import com.sophium.treeier.request.CreateTreeDto;
@@ -122,6 +123,11 @@ public class TreeController {
         return ResponseEntity.ok(updated);
     }
 
+    @GetMapping("/limits")
+    public ResponseEntity<TreeLimitsDto> getLimits() {
+        return ResponseEntity.ok(treeService.getLimits());
+    }
+
     @GetMapping("/{id}/statistics")
     public ResponseEntity<TreeStatisticsDto> getTreeStatistics(
         @PathVariable Long id) {
@@ -148,15 +154,6 @@ public class TreeController {
         return ResponseEntity.status(HttpStatus.OK).body(updatedNode);
     }
 
-    @PutMapping("/{id}/node/{nodeId}/move/{newParentId}")
-    public ResponseEntity<Void> moveNode(
-        @PathVariable Long id,
-        @PathVariable Long nodeId,
-        @PathVariable Long newParentId) {
-        treeService.moveNodeWithinTree(id, nodeId, newParentId);
-        return ResponseEntity.ok().build();
-    }
-
     @PostMapping("/import")
     @ResponseStatus(HttpStatus.CREATED)
     public ResponseEntity<TreeDto> importTree(@Valid @RequestBody ImportTreeDto importDto) {
@@ -177,7 +174,7 @@ public class TreeController {
 
     @GetMapping("/{id}/export")
     public ResponseEntity<TreeDto> exportTree(@PathVariable Long id) {
-        TreeDto tree = treeService.getTreeWithNodes(id);
+        TreeDto tree = treeService.exportTree(id);
         String filename = (tree.getTitle() != null ? tree.getTitle().trim() : "tree") + ".json";
         return ResponseEntity.ok()
             .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")

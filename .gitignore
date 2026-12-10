@@ -32,3 +32,5 @@ build/
 **/src/main/resources/application.yaml
 **/src/main/resources/application.properties.bak
 /.agent_home/
+.DS_Store
+**/.DS_Store

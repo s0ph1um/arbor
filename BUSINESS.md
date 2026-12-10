@@ -1,7 +1,7 @@
 # Treeier Business Logic
 
 ## Core Domain
-Treeier is a system for efficiently storing and managing tree-like data structures in a concurrent environment. The core domain involves managing complex hierarchies (up to 5 levels deep, maximum 10,000 nodes per tree) and supporting highly concurrent, real-time collaboration.
+Treeier is a system for efficiently storing and managing tree-like data structures in a concurrent environment. The core domain involves managing complex hierarchies (up to 5 levels deep below the root, maximum 10,000 nodes per tree; both limits are configurable via `treeier.limits` in application.yaml) and supporting highly concurrent, real-time collaboration.
 
 ### Key Entities
 - **Tree**: The root container for a hierarchical structure, having a title, description, and up to 5 searchable key-value labels.
@@ -28,7 +28,7 @@ Treeier is a system for efficiently storing and managing tree-like data structur
    - Users can import/export trees as JSON files.
 
 ## Business Rules & Constraints
-- **Tree Size Constraints:** Maximum depth of 5; maximum 10,000 nodes total per tree.
+- **Tree Size Constraints:** Maximum depth of 5 (the root node is not counted, i.e. root = depth 0); maximum 10,000 nodes total per tree. Configurable via `treeier.limits.max-depth` and `treeier.limits.max-nodes`.
 - **Labels:** Maximum 5 labels per tree, key/value strings limited to 15 characters each.
 - **Node Types:** 
   - `Default`: Standard textual node.

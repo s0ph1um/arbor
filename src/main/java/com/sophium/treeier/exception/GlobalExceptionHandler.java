@@ -21,8 +21,6 @@ import java.util.Objects;
 
 import static com.sophium.treeier.util.Constants.CANNOT_MOVE_NODE_TO_A_DESCENDANT_OF_ITSELF;
 import static com.sophium.treeier.util.Constants.FAILED_TO_FIND_REQUESTED_ELEMENT;
-import static com.sophium.treeier.util.Constants.MAXIMUM_DEPTH_LIMIT_REACHED;
-import static com.sophium.treeier.util.Constants.MAXIMUM_NODES_LIMIT_REACHED;
 import static com.sophium.treeier.util.Constants.MOVE_NODE_TO_ITSELF;
 import static com.sophium.treeier.util.Constants.NODE_DOES_NOT_EXIST_IN_THIS_TREE;
 import static com.sophium.treeier.util.Constants.NODE_ID_ALREADY_EXISTS;
@@ -54,14 +52,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DepthLimitException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ResponseEntity<Object> depthLimitReachedException(DepthLimitException depthLimitException, WebRequest request) {
-        log.error(MAXIMUM_DEPTH_LIMIT_REACHED, depthLimitException);
+        log.error(depthLimitException.getMessage(), depthLimitException);
         return buildErrorResponse(depthLimitException, HttpStatus.BAD_REQUEST, request);
     }
 
     @ExceptionHandler(NodeLimitException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ResponseEntity<Object> nodesLimitReachedException(NodeLimitException depthLimitException, WebRequest request) {
-        log.error(MAXIMUM_NODES_LIMIT_REACHED, depthLimitException);
+        log.error(depthLimitException.getMessage(), depthLimitException);
         return buildErrorResponse(depthLimitException, HttpStatus.BAD_REQUEST, request);
     }
 

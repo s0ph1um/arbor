@@ -25,7 +25,7 @@ public class CommentController {
 
     private final CommentService commentService;
 
-    @GetMapping("/trees/{treeId}/nodes/{nodeId}/comments")
+    @GetMapping("/trees/nodes/{nodeId}/comments")
     public ResponseEntity<List<CommentDto>> getComments(
         @PathVariable Long nodeId
     ) {
