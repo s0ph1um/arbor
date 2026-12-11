@@ -6,24 +6,22 @@ import com.sophium.treeier.entity.Comment;
 import com.sophium.treeier.entity.NodeEntity;
 import com.sophium.treeier.entity.Tree;
 import com.sophium.treeier.entity.User;
-import com.sophium.treeier.exception.InvalidNodeException;
 import com.sophium.treeier.exception.NotFoundException;
 import com.sophium.treeier.mapper.CommentMapper;
 import com.sophium.treeier.repository.ChangelogRepository;
 import com.sophium.treeier.repository.CommentRepository;
 import com.sophium.treeier.repository.NodeJpaRepository;
 import com.sophium.treeier.repository.TreeJpaRepository;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
-import static com.sophium.treeier.util.AuthUtil.getAuthenticatedUserEmail;
 import static com.sophium.treeier.util.Constants.NODE_DOES_NOT_EXIST_IN_THIS_TREE;
 import static com.sophium.treeier.util.Constants.NODE_NOT_FOUND;
 import static com.sophium.treeier.util.Constants.TREE_NOT_FOUND;
@@ -56,7 +54,7 @@ public class CommentService {
 
     @Transactional
     public CommentDto createComment(Long treeId, Long nodeId, String text) {
-        User currentUser = userService.getUserByEmail(getAuthenticatedUserEmail());
+        User currentUser = userService.getCurrentUser();
         Tree tree = treeRepository.findById(treeId)
             .orElseThrow(() -> new NotFoundException(String.format(TREE_NOT_FOUND, treeId)));
 
@@ -68,7 +66,7 @@ public class CommentService {
             .orElseThrow(() -> new NotFoundException(String.format(NODE_NOT_FOUND, nodeId)));
 
         if (!tree.getRootNodeId().equals(node.getRootId())) {
-            throw new InvalidNodeException(String.format(NODE_DOES_NOT_EXIST_IN_THIS_TREE, nodeId));
+            throw new NotFoundException(String.format(NODE_DOES_NOT_EXIST_IN_THIS_TREE, nodeId));
         }
 
         Long changelogEntryId = changelogRepository
@@ -89,7 +87,7 @@ public class CommentService {
 
     @Transactional
     public CommentDto updateComment(Long commentId, String text) {
-        User currentUser = userService.getUserByEmail(getAuthenticatedUserEmail());
+        User currentUser = userService.getCurrentUser();
         Comment comment = commentRepository.findById(commentId)
             .orElseThrow(() -> new NotFoundException(String.format(COMMENT_NOT_FOUND, commentId)));
 
@@ -103,7 +101,7 @@ public class CommentService {
 
     @Transactional
     public void deleteComment(Long commentId) {
-        User currentUser = userService.getUserByEmail(getAuthenticatedUserEmail());
+        User currentUser = userService.getCurrentUser();
         Comment comment = commentRepository.findById(commentId)
             .orElseThrow(() -> new NotFoundException(String.format(COMMENT_NOT_FOUND, commentId)));
 

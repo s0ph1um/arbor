@@ -1,5 +1,7 @@
 package com.sophium.treeier.exception;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,7 +24,6 @@ import java.util.Objects;
 import static com.sophium.treeier.util.Constants.CANNOT_MOVE_NODE_TO_A_DESCENDANT_OF_ITSELF;
 import static com.sophium.treeier.util.Constants.FAILED_TO_FIND_REQUESTED_ELEMENT;
 import static com.sophium.treeier.util.Constants.MOVE_NODE_TO_ITSELF;
-import static com.sophium.treeier.util.Constants.NODE_DOES_NOT_EXIST_IN_THIS_TREE;
 import static com.sophium.treeier.util.Constants.NODE_ID_ALREADY_EXISTS;
 import static com.sophium.treeier.util.Constants.REQUIRED_FIELD;
 import static com.sophium.treeier.util.Constants.UNKNOWN_ERROR_OCCURRED;
@@ -50,14 +51,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler(DepthLimitException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
     public ResponseEntity<Object> depthLimitReachedException(DepthLimitException depthLimitException, WebRequest request) {
         log.error(depthLimitException.getMessage(), depthLimitException);
         return buildErrorResponse(depthLimitException, HttpStatus.BAD_REQUEST, request);
     }
 
     @ExceptionHandler(NodeLimitException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
     public ResponseEntity<Object> nodesLimitReachedException(NodeLimitException depthLimitException, WebRequest request) {
         log.error(depthLimitException.getMessage(), depthLimitException);
         return buildErrorResponse(depthLimitException, HttpStatus.BAD_REQUEST, request);
@@ -98,10 +97,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler(InvalidNodeException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ResponseEntity<Object> handleInvalidNode(InvalidNodeException ex, WebRequest request) {
-        log.error(NODE_DOES_NOT_EXIST_IN_THIS_TREE, ex);
-        return buildErrorResponse(ex, HttpStatus.NOT_FOUND, request);
+        log.error(ex.getMessage(), ex);
+        return buildErrorResponse(ex, HttpStatus.BAD_REQUEST, request);
+    }
+
+    @ExceptionHandler({ConstraintViolationException.class, JsonProcessingException.class})
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ResponseEntity<Object> handleBadRequest(Exception ex, WebRequest request) {
+        return buildErrorResponse(ex, HttpStatus.BAD_REQUEST, request);
     }
 
     @ExceptionHandler(RequiredFieldException.class)

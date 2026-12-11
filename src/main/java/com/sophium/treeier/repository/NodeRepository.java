@@ -52,7 +52,9 @@ public class NodeRepository {
             entity.setRootId(node.getRootId());
             entity.setTitle(node.getTitle());
             entity.setDescription(node.getDescription());
-            entity.setDescription(node.getDescription());
+            entity.setNodeType(node.getNodeType());
+            entity.setFlagValue(node.getFlagValue());
+            entity.setLinkValue(node.getLinkValue());
             return nodeJpaRepository.save(entity);
         }
         throw new NotFoundException(NODE_NOT_FOUND);
@@ -81,6 +83,10 @@ public class NodeRepository {
         }
     }
 
+    public void updateClosureParent(Long nodeId, Long parentId) {
+        closureJpaRepository.updateParent(nodeId, parentId);
+    }
+
     public boolean isDescendantOf(Long parentId, Long childId) {
         return closureJpaRepository.existsByAncestorAndDescendant(parentId, childId);
     }
@@ -94,8 +100,12 @@ public class NodeRepository {
     }
 
     public boolean canAddChild(Long parentId) {
-        Integer currentDepth = closureJpaRepository.findMaxDepth(parentId);
+        Integer currentDepth = findNodeDepth(parentId);
         return currentDepth == null || currentDepth < limits.getMaxDepth();
+    }
+
+    public Integer findNodeDepth(Long nodeId) {
+        return closureJpaRepository.findMaxDepth(nodeId);
     }
 
     public Integer findMaxDepthInTree(Long rootId) {

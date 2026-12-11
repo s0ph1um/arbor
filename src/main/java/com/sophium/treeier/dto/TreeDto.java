@@ -25,7 +25,6 @@ public class TreeDto {
     private Integer maxDepth;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-    private List<TreeHistoryDto> history;
-    private boolean isParentTreeDeleted;
+    private boolean parentTreeDeleted;
     private List<NodeDto> nodes;
 }

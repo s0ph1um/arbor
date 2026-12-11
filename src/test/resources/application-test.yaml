@@ -42,11 +42,3 @@ treeier:
   limits:
     max-nodes: 10000
     max-depth: 5
-  security:
-    csrf:
-      domain: localhost
-      token: TREEIER-X-XSRF-TOKEN
-    cors:
-      allowed-origins: "*"
-      allowed-methods: "*"
-      allowed-headers: "*"

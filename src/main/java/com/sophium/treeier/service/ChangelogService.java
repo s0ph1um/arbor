@@ -4,7 +4,6 @@ import com.sophium.treeier.dto.ChangelogEntryDto;
 import com.sophium.treeier.dto.TreeUpdateNotification;
 import com.sophium.treeier.entity.ChangelogEntry;
 import com.sophium.treeier.repository.ChangelogRepository;
-import com.sophium.treeier.repository.TreeJpaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -15,7 +14,6 @@ import java.util.List;
 public class ChangelogService {
 
     private final ChangelogRepository changelogRepository;
-
 
     public void record(TreeUpdateNotification notification) {
         changelogRepository.save(ChangelogEntry.builder()

@@ -13,7 +13,7 @@ import java.util.List;
 @Repository
 public interface ClosureRepository extends JpaRepository<ClosureEntity, ClosureEntity.ClosureId> {
 
-        @Query("SELECT n " +
+    @Query("SELECT n " +
         "FROM NodeEntity n " +
         "LEFT JOIN ClosureEntity d ON d.ancestor = n.rootId AND d.descendant = n.id " +
         "WHERE n.parentId = :parentId AND d.ancestor != d.descendant " +
@@ -47,6 +47,10 @@ public interface ClosureRepository extends JpaRepository<ClosureEntity, ClosureE
         "WHERE p.descendant = :parentId AND c.ancestor = :childId",
         nativeQuery = true)
     void removeNodeFromParent(@Param("childId") Long childId, @Param("parentId") Long parentId);
+
+    @Modifying
+    @Query("UPDATE ClosureEntity c SET c.parent = :parentId WHERE c.descendant = :nodeId")
+    void updateParent(@Param("nodeId") Long nodeId, @Param("parentId") Long parentId);
 
     @Query("SELECT c.descendant FROM ClosureEntity c " +
         "WHERE c.ancestor = :nodeId AND c.descendant != :nodeId")

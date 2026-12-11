@@ -20,7 +20,9 @@ import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -92,9 +94,13 @@ public class Tree {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_tree_id")
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     private Tree parentTree;
 
     @OneToMany(mappedBy = "parentTree", fetch = FetchType.LAZY)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
     @Builder.Default
     private List<Tree> forks = new ArrayList<>();
 

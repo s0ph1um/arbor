@@ -19,5 +19,8 @@ public final class Constants {
     public static final String USER_CANNOT_EDIT_THIS_TREE = "User cannot edit this tree";
     public static final String COMMENT_NOT_FOUND = "Comment with id '%s' not found";
     public static final String USER_CANNOT_CHANGE_THIS_COMMENT = "User cannot change this comment";
+    public static final String ROOT_NODE_CANNOT_BE_MODIFIED = "The root node cannot be moved or deleted";
+    public static final String FIELD_TOO_LONG = "%s must be at most %d characters";
+    public static final String INVALID_LINK_VALUE = "linkValue must be a valid http(s) URL";
 
 }

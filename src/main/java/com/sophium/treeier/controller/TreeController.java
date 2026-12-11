@@ -14,13 +14,17 @@ import com.sophium.treeier.request.CreateTreeNodeDto;
 import com.sophium.treeier.request.UpdateTreeNodeDto;
 import com.sophium.treeier.service.NodeService;
 import com.sophium.treeier.service.TreeService;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Valid;
+import jakarta.validation.Validator;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -39,8 +43,10 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/trees")
@@ -48,8 +54,11 @@ import java.util.Map;
 @Validated
 public class TreeController {
 
+    private static final Set<String> NON_LABEL_PARAMS = Set.of("page", "size", "sort", "type");
+
     private final TreeService treeService;
     private final NodeService nodeService;
+    private final Validator validator;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -73,7 +82,10 @@ public class TreeController {
         @PageableDefault(size = 20, sort = "updatedAt", direction = Sort.Direction.DESC) Pageable pageable,
         @RequestParam(required = false) Map<String, String> labels) {
 
-        Page<TreeDto> trees = treeService.getTrees(pageable, labels);
+        Map<String, String> labelFilter = new HashMap<>(labels);
+        labelFilter.keySet().removeAll(NON_LABEL_PARAMS);
+
+        Page<TreeDto> trees = treeService.getTrees(pageable, labelFilter);
         return ResponseEntity.ok(trees);
     }
 
@@ -94,7 +106,7 @@ public class TreeController {
     @ResponseStatus(HttpStatus.CREATED)
     public ResponseEntity<TreeDto> forkTree(
         @PathVariable Long id,
-        @RequestParam(required = false) String title) {
+        @RequestParam(required = false) @Size(max = 255) String title) {
         TreeDto forked = treeService.forkTree(id, title);
         return ResponseEntity.status(HttpStatus.CREATED).body(forked);
     }
@@ -168,6 +180,10 @@ public class TreeController {
         mapper.findAndRegisterModules();
         mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
         ImportTreeDto importDto = mapper.readValue(file.getInputStream(), ImportTreeDto.class);
+        Set<ConstraintViolation<ImportTreeDto>> violations = validator.validate(importDto);
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
         TreeDto created = treeService.importTree(importDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
@@ -177,7 +193,8 @@ public class TreeController {
         TreeDto tree = treeService.exportTree(id);
         String filename = (tree.getTitle() != null ? tree.getTitle().trim() : "tree") + ".json";
         return ResponseEntity.ok()
-            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+            .header(HttpHeaders.CONTENT_DISPOSITION,
+                ContentDisposition.attachment().filename(filename, StandardCharsets.UTF_8).build().toString())
             .body(tree);
     }
 }
